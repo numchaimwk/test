@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>บันทึกข้อมูลน้ำหนัก-ส่วนสูง</title>
+    <!-- ใช้งาน Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- ใช้งาน Google Fonts: Noto Sans Thai -->
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Noto Sans Thai', sans-serif;
+        }
+        /* ซ่อนลูกศรใน input type number */
+        input[type=number]::-webkit-inner-spin-button, 
+        input[type=number]::-webkit-outer-spin-button { 
+            -webkit-appearance: none; 
+            margin: 0; 
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-indigo-50 via-blue-50 to-white min-h-screen flex items-center justify-center p-4">
+
+    <!-- Card Container -->
+    <div class="bg-white/80 backdrop-blur-lg w-full max-w-lg rounded-3xl shadow-xl border border-white p-8">
+        
+        <!-- Header -->
+        <div class="text-center mb-8">
+            <div class="bg-indigo-100 w-16 h-16 rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-inner">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-8 h-8 text-indigo-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+                </svg>
+            </div>
+            <h1 class="text-2xl font-bold text-gray-800">บันทึกข้อมูลสุขภาพ</h1>
+            <p class="text-gray-500 mt-1 text-sm">ระบบบันทึกน้ำหนักและส่วนสูงของนักเรียน</p>
+        </div>
+
+        <!-- Alert Box (Hidden by default) -->
+        <div id="alertBox" class="hidden mb-6 px-4 py-3 rounded-xl border text-sm font-medium transition-all duration-300">
+            <!-- ข้อความจะถูกเพิ่มด้วย JavaScript -->
+        </div>
+
+        <!-- Form -->
+        <form id="health-form" name="submit-to-google-sheet" class="space-y-5">
+            
+            <!-- รหัสนักเรียน -->
+            <div>
+                <label for="studentId" class="block text-sm font-medium text-gray-700 mb-1">รหัสประจำตัวนักเรียน</label>
+                <input type="text" id="studentId" name="studentId" required placeholder="เช่น 12345"
+                    class="w-full px-4 py-3 rounded-xl bg-gray-50 border border-gray-200 focus:bg-white focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none transition-all">
+            </div>
+
+            <!-- ชื่อ-นามสกุล -->
+            <div>
+                <label for="name" class="block text-sm font-medium text-gray-700 mb-1">ชื่อ - นามสกุล</label>
+                <input type="text" id="name" name="name" required placeholder="ด.ช. / ด.ญ. ..."
+                    class="w-full px-4 py-3 rounded-xl bg-gray-50 border border-gray-200 focus:bg-white focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none transition-all">
+            </div>
+
+            <div class="grid grid-cols-2 gap-4">
+                <!-- น้ำหนัก -->
+                <div>
+                    <label for="weight" class="block text-sm font-medium text-gray-700 mb-1">น้ำหนัก (กก.)</label>
+                    <div class="relative">
+                        <input type="number" step="0.1" id="weight" name="weight" required placeholder="0.0"
+                            class="w-full px-4 py-3 rounded-xl bg-gray-50 border border-gray-200 focus:bg-white focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none transition-all pr-12">
+                        <span class="absolute right-4 top-3 text-gray-400">kg</span>
+                    </div>
+                </div>
+
+                <!-- ส่วนสูง -->
+                <div>
+                    <label for="height" class="block text-sm font-medium text-gray-700 mb-1">ส่วนสูง (ซม.)</label>
+                    <div class="relative">
+                        <input type="number" step="0.1" id="height" name="height" required placeholder="0.0"
+                            class="w-full px-4 py-3 rounded-xl bg-gray-50 border border-gray-200 focus:bg-white focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none transition-all pr-12">
+                        <span class="absolute right-4 top-3 text-gray-400">cm</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Submit Button -->
+            <button type="submit" id="btnSubmit" 
+                class="w-full mt-4 bg-indigo-600 hover:bg-indigo-700 text-white font-medium py-3.5 px-4 rounded-xl transition-colors duration-200 flex items-center justify-center shadow-lg shadow-indigo-200">
+                <svg id="spinner" class="animate-spin -ml-1 mr-3 h-5 w-5 text-white hidden" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                </svg>
+                <span id="btnText">บันทึกข้อมูล</span>
+            </button>
+        </form>
+        
+        <p class="text-center text-xs text-gray-400 mt-6">ข้อมูลจะถูกบันทึกอย่างปลอดภัย</p>
+    </div>
+
+    <script>
+        // !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+        // สำคัญ: นำ URL ที่ได้จากการ Deploy Google Apps Script มาใส่ตรงนี้
+        const scriptURL = 'https://script.google.com/macros/s/AKfycbxh737YoJRX6ePOI8H2EGp8qo4YqV-SzyLDErIAN1XF-mMbJFkmpr1t6uyMWuKEZ2I/exec'; 
+        // !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+
+        const form = document.forms['submit-to-google-sheet'];
+        const btnSubmit = document.getElementById('btnSubmit');
+        const spinner = document.getElementById('spinner');
+        const btnText = document.getElementById('btnText');
+        const alertBox = document.getElementById('alertBox');
+
+        form.addEventListener('submit', e => {
+            e.preventDefault();
+            
+            // เช็คว่าได้ใส่ scriptURL หรือยัง
+            if (scriptURL === 'ใส่_URL_ของ_APPS_SCRIPT_ที่นี่') {
+                showAlert('กรุณาตั้งค่า Google Apps Script URL ในไฟล์ HTML ก่อนครับ', 'error');
+                return;
+            }
+
+            // แสดงสถานะ Loading
+            btnSubmit.disabled = true;
+            btnSubmit.classList.add('opacity-75', 'cursor-not-allowed');
+            spinner.classList.remove('hidden');
+            btnText.innerText = "กำลังบันทึกข้อมูล...";
+
+            // ส่งข้อมูลไปยัง Google Sheets
+            fetch(scriptURL, { method: 'POST', body: new FormData(form)})
+                .then(response => {
+                    showAlert('บันทึกข้อมูลสำเร็จ!', 'success');
+                    form.reset(); // ล้างฟอร์ม
+                })
+                .catch(error => {
+                    showAlert('เกิดข้อผิดพลาดในการเชื่อมต่อ กรุณาลองใหม่อีกครั้ง', 'error');
+                    console.error('Error!', error.message);
+                })
+                .finally(() => {
+                    // คืนค่าปุ่มกลับมาเหมือนเดิม
+                    btnSubmit.disabled = false;
+                    btnSubmit.classList.remove('opacity-75', 'cursor-not-allowed');
+                    spinner.classList.add('hidden');
+                    btnText.innerText = "บันทึกข้อมูล";
+                });
+        });
+
+        // ฟังก์ชันสำหรับแสดงข้อความแจ้งเตือน
+        function showAlert(message, type) {
+            alertBox.innerText = message;
+            alertBox.classList.remove('hidden', 'bg-green-100', 'text-green-800', 'border-green-300', 'bg-red-100', 'text-red-800', 'border-red-300');
+            
+            if (type === 'success') {
+                alertBox.classList.add('bg-green-100', 'text-green-800', 'border-green-300');
+            } else {
+                alertBox.classList.add('bg-red-100', 'text-red-800', 'border-red-300');
+            }
+
+            // ซ่อนข้อความอัตโนมัติหลังจาก 5 วินาที
+            setTimeout(() => {
+                alertBox.classList.add('hidden');
+            }, 5000);
+        }
+    </script>
+</body>
+</html>
